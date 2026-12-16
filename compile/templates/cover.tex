@@ -1,0 +1,57 @@
+% Outside cover in one piece: back + spine + front. The sizes come from extras.mk (make cover).
+\documentclass{article}
+\usepackage[paperwidth=\SheetW, paperheight=\SheetH, margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{tikz}
+\expandafter\setmainfont\expandafter{\BookFont}
+\definecolor{back}{HTML}{\Background}
+\definecolor{words}{HTML}{\TextColor}
+\pagestyle{empty}
+\newlength\W \setlength\W{\PageW}
+\newlength\Hh \setlength\Hh{\PageH}
+\newlength\Sp \setlength\Sp{\Spine}
+\newlength\Bl \setlength\Bl{3.2mm}  % bleed: 1/8 in
+\newlength\Hi \setlength\Hi{8mm}    % side glue: 5/16 in from the spine
+\newlength\R \setlength\R{\dimexpr\W+.5\Sp\relax} % from the centre of the spine to the cut
+\newlength\T \setlength\T{.5\Hh}
+\newlength\Size \setlength\Size{.9\Sp} \ifdim\Size>26pt \setlength\Size{26pt}\fi
+\newcommand\TitleFont{\fontsize{\Size}{\Size}\selectfont}
+\newcommand\AuthorFont{\fontsize{.65\Size}{.65\Size}\selectfont}
+\newsavebox\Words
+\begin{document}%
+% Title and author share the spine: both shrink if they do not fit
+\sbox\Words{{\TitleFont\BookTitle}\hspace{10mm}{\AuthorFont\BookAuthor}}%
+\edef\Fit{\fpeval{min(1, (\Hh-30mm)/\wd\Words)}}%
+\begin{tikzpicture}[remember picture, overlay, shift={(current page.center)}, inner sep=0pt]
+  \fill[back] (-\R-\Bl, -\T-\Bl) rectangle (\R+\Bl, \T+\Bl);
+
+  % Front: the title page of the book, or a picture as wide as the cover
+  \begin{scope}
+    \clip (.5\Sp, -\T-\Bl) rectangle (\R+\Bl, \T+\Bl);
+    \ifx\Picture\empty
+      \node at (.5\Sp+.5\W, \Shift) {\includegraphics[page=1, scale=\Scale]{\TitlePage}};
+    \else
+      \node at (.5\Sp+.5\W+.5\Bl, 0) {\includegraphics[width=\dimexpr\W+\Bl\relax]{\Picture}};
+    \fi
+  \end{scope}
+
+  % Back
+  \node[text=words] at (-.5\Sp-.5\W, 0) {\resizebox{.75\W}{!}{PLACER}};
+
+  % Spine: reads from top to bottom. Thin spines have no room for words
+  \ifdim\Sp<6mm\else
+    \node[rotate=-90, anchor=mid west, text=words] at (0, \T-15mm) {\scalebox{\Fit}{\TitleFont\BookTitle}};
+    \node[rotate=-90, anchor=mid east, text=words] at (0, -\T+15mm) {\scalebox{\Fit}{\AuthorFont\BookAuthor}};
+  \fi
+
+  % Marks, all outside the bleed: cut (solid), spine folds (dashed), glue line (dotted)
+  \begin{scope}[line width=.25pt]
+    \foreach \s in {-1, 1} {
+      \foreach \x in {-\R, \R} \draw (\x, {\s*(\T+\Bl+1mm)}) -- ++(0, {\s*4mm});
+      \foreach \x in {-.5\Sp, .5\Sp} \draw[dash pattern=on 1.2mm off .6mm] (\x, {\s*(\T+\Bl+1mm)}) -- ++(0, {\s*5mm});
+      \foreach \x in {-.5\Sp-\Hi, .5\Sp+\Hi} \draw[dash pattern=on .25mm off .6mm] (\x, {\s*(\T+\Bl+1mm)}) -- ++(0, {\s*3mm});
+      \foreach \y in {-\T, \T} \draw ({\s*(\R+\Bl+1mm)}, \y) -- ++({\s*4mm}, 0);
+    }
+  \end{scope}
+\end{tikzpicture}%
+\end{document}

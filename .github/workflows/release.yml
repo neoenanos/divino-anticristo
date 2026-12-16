@@ -1,0 +1,114 @@
+name: Tag, Build and Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect version change and create tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          old_version=$(
+            git show HEAD~1:compile/metadata.yml 2>/dev/null \
+            | sed -n 's/^version:[[:space:]]*//p' \
+            | head -n1
+          )
+
+          new_version=$(
+            sed -n 's/^version:[[:space:]]*//p' compile/metadata.yml \
+            | head -n1
+          )
+
+          if [ -z "$new_version" ]; then
+            echo "No version found."
+            exit 1
+          fi
+
+          if [ "$old_version" = "$new_version" ]; then
+            echo "Version unchanged."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          tag="v${new_version}"
+
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "Tag already exists."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git tag "$tag"
+          git push origin "$tag"
+
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: pandoc/actions/setup@v1
+        if: steps.tag.outputs.created == 'true'
+        with:
+            version: "3.9"
+
+      - name: Install dependencies
+        if: steps.tag.outputs.created == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            make \
+            rename \
+            poppler-utils \
+            texlive-luatex \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-extra-utils \
+            texlive-humanities \
+            texlive-fonts-recommended \
+            texlive-plain-generic \
+            texlive-lang-spanish \
+            fonts-dejavu \
+            fonts-noto \
+            fonts-linuxlibertine \
+            fonts-liberation \
+            fonts-takao-mincho \
+            lmodern
+
+      - name: Install custom fonts
+        if: steps.tag.outputs.created == 'true'
+        run: |
+          mkdir -p ~/.local/share/fonts
+          cp compile/templates/fonts/*.ttf ~/.local/share/fonts/
+          fc-cache -fv
+
+      - name: Build
+        if: steps.tag.outputs.created == 'true'
+        # The chapters are not in git: "all" copies them from popurris/
+        run: |
+          mkdir -p compile/chapters
+          make -C compile all CHAPTERS_DIR="$GITHUB_WORKSPACE/popurris"
+
+      - name: Create GitHub Release
+        if: steps.tag.outputs.created == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            compile/build/epub/*
+            compile/build/pdf/*

@@ -2,7 +2,7 @@
 # Configuration
 ####################################################################################################
 
-include .env
+-include .env
 export
 
 # Build configuration
@@ -51,7 +51,7 @@ INCLUDE_BEFORE_PDF = --include-before-body=templates/colophon.tex
 
 ARGS = $(TOC) $(MATH_FORMULAS) $(METADATA_ARGS) $(RESOURCE_PATH) # $(DEBUG_ARGS) #$(FILTER_ARGS)
 	
-PANDOC_COMMAND = pandoc --lua-filter=filters/verse-sections.lua
+PANDOC_COMMAND = pandoc --lua-filter=filters/indents.lua --lua-filter=filters/verse-sections.lua
 
 # Per-format options
 
@@ -101,7 +101,7 @@ RENAME_CHAPTERS = \
 
 all:	copy book
 
-book:	epub html pdf docx
+book:	epub html pdf docx booklet-crops cover
 
 clean:
 	$(RMDIR_CMD) $(BUILD)
@@ -149,3 +149,8 @@ $(BUILD)/docx/$(OUTPUT_FILENAME).docx:	$(DOCX_DEPENDENCIES)
 	$(MKDIR_CMD) $(BUILD)/docx
 	$(CONTENT) | $(CONTENT_FILTERS) | $(PANDOC_COMMAND) $(ARGS) $(DOCX_ARGS) -o $@
 	$(ECHO_BUILT)
+
+COVER_PICTURE = images/image.png
+COVER_BACKGROUND = C8B79D
+COVER_TEXT = 000000
+include extras.mk
