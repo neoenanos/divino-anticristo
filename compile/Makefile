@@ -13,8 +13,8 @@ OUTPUT_FILENAME = book
 METADATA = metadata.yml
 TOC = --toc --toc-depth 2
 METADATA_ARGS = --metadata-file $(METADATA)
-IMAGES = $(shell find images -type f)
-TEMPLATES = $(shell find templates/ -type f)
+IMAGES := $(shell find images -type f)
+TEMPLATES := $(shell find templates/ -type f)
 COVER_IMAGE = images/image.png
 MATH_FORMULAS = --webtex
 RESOURCE_PATH = --resource-path=.:chapters:$(shell find chapters -type d -name "assets" -exec dirname {} + | paste -sd: -)
@@ -41,7 +41,7 @@ DEBUG_ARGS = --verbose
 # FILTER_ARGS = --filter pandoc-crossref
 
 # Per-format include fragments (use format-appropriate raw snippets)
-COMPILE_DATE = $(shell date +"%Y-%m-%d")
+COMPILE_DATE := $(shell date +"%Y-%m-%d")
 # don't include per-file colophon; embed in templates instead
 INCLUDE_AFTER_HTML =
 INCLUDE_BEFORE_EPUB =
@@ -73,7 +73,7 @@ PDF_DEPENDENCIES = $(BASE_DEPENDENCIES)
 
 # Detected Operating System
 
-OS = $(shell sh -c 'uname -s 2>/dev/null || echo Unknown')
+OS := $(shell sh -c 'uname -s 2>/dev/null || echo Unknown')
 
 # OS specific commands
 

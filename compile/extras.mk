@@ -50,10 +50,16 @@ ifndef COVER_PAGE_W
 COVER_PICTURE ?=
 COVER_BACKGROUND ?= FFFFFF
 COVER_TEXT ?= 000000
-# Words on the spine, from metadata.yml
-COVER_TITLE ?= $(shell sed -nE 's/^title: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
-COVER_AUTHOR ?= $(shell sed -nE 's/^author: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
-COVER_FONT ?= $(shell sed -nE 's/^mainfont: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
+# Words on the spine, from metadata.yml. := because make 4.4 runs every exported $(shell) inside every other one, and hangs
+ifndef COVER_TITLE
+COVER_TITLE := $(shell sed -nE 's/^title: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
+endif
+ifndef COVER_AUTHOR
+COVER_AUTHOR := $(shell sed -nE 's/^author: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
+endif
+ifndef COVER_FONT
+COVER_FONT := $(shell sed -nE 's/^mainfont: *"?([^"]*)"? *$$/\1/p' $(METADATA) | head -1)
+endif
 # Empty: 0.105mm a leaf (80g paper) + 0.3mm of cover + 0.5mm of glue. Measure the pressed block: make cover SPINE=15mm
 SPINE ?=
 # Oficio, landscape
